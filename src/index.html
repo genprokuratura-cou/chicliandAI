@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frame Sync & Motion Sync - Технологии Мыши</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🖱️ Frame Sync & Motion Sync</h1>
+            <p class="subtitle">Интерактивная демонстрация технологий синхронизации в игровых мышках</p>
+        </header>
+
+        <nav class="tabs">
+            <button class="tab-btn active" data-tab="overview">Обзор</button>
+            <button class="tab-btn" data-tab="frame-sync">Frame Sync</button>
+            <button class="tab-btn" data-tab="motion-sync">Motion Sync</button>
+            <button class="tab-btn" data-tab="comparison">Сравнение</button>
+            <button class="tab-btn" data-tab="tech-details">Технологии</button>
+        </nav>
+
+        <!-- Overview Tab -->
+        <section id="overview" class="tab-content active">
+            <div class="info-card">
+                <h2>Что такое Frame Sync и Motion Sync?</h2>
+                <div class="grid-2">
+                    <div class="feature-box">
+                        <h3>📊 Frame Sync</h3>
+                        <p>Синхронизирует отправку данных мыши с частотой обновления монитора (FPS). Данные отправляются так, чтобы попасть в следующий кадр рендеринга.</p>
+                        <ul>
+                            <li>✅ Снижает задержку отображения</li>
+                            <li>✅ Улучшает плавность движения</li>
+                            <li>⚠️ Зависит от стабильности FPS</li>
+                        </ul>
+                    </div>
+                    <div class="feature-box">
+                        <h3>🎯 Motion Sync</h3>
+                        <p>Синхронизирует опрос сенсора мыши с циклом обновления игры. Сенсор активируется в оптимальный момент для минимизации задержки.</p>
+                        <ul>
+                            <li>✅ Минимальная задержка ввода</li>
+                            <li>✅ Более точное позиционирование</li>
+                            <li>✅ Работает независимо от FPS</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualization-container">
+                <canvas id="overviewCanvas"></canvas>
+                <div class="controls">
+                    <button id="startOverview">Запустить анимацию</button>
+                    <button id="stopOverview">Стоп</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Frame Sync Tab -->
+        <section id="frame-sync" class="tab-content">
+            <div class="info-card">
+                <h2>Как работает Frame Sync</h2>
+                <p>Frame Sync ожидает сигнала вертикальной синхронизации (V-Sync) или момента рендеринга кадра, затем отправляет данные о положении мыши.</p>
+                
+                <div class="timeline-container">
+                    <h3>Временная шкала Frame Sync</h3>
+                    <div id="frameSyncTimeline"></div>
+                    <div class="legend">
+                        <span class="legend-item"><span class="color-box frame"></span>Кадр GPU</span>
+                        <span class="legend-item"><span class="color-box mouse"></span>Данные мыши</span>
+                        <span class="legend-item"><span class="color-box sync"></span>Синхронизация</span>
+                    </div>
+                </div>
+
+                <div class="metrics-panel">
+                    <h3>Метрики производительности</h3>
+                    <div class="metric">
+                        <label>Задержка (Latency):</label>
+                        <span id="fsLatency">0.0</span> мс
+                    </div>
+                    <div class="metric">
+                        <label>Джиттер:</label>
+                        <span id="fsJitter">0.0</span> мс
+                    </div>
+                    <div class="metric">
+                        <label>Частота опроса:</label>
+                        <span id="fsPollRate">1000</span> Гц
+                    </div>
+                    <div class="metric">
+                        <label>FPS:</label>
+                        <span id="fsFPS">144</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualization-container">
+                <canvas id="frameSyncCanvas"></canvas>
+                <div class="controls">
+                    <label>Частота опроса: <input type="range" id="fsPollRateSlider" min="125" max="8000" value="1000" step="125"></label>
+                    <label>FPS: <input type="range" id="fsFPSSlider" min="60" max="360" value="144"></label>
+                    <label>Джиттер: <input type="range" id="fsJitterSlider" min="0" max="10" value="2" step="0.5"></label>
+                    <button id="startFrameSync">Запустить</button>
+                    <button id="stopFrameSync">Стоп</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Motion Sync Tab -->
+        <section id="motion-sync" class="tab-content">
+            <div class="info-card">
+                <h2>Как работает Motion Sync</h2>
+                <p>Motion Sync активирует сенсор мыши в предсказанный момент времени, чтобы данные были готовы точно к следующему циклу обновления игры.</p>
+                
+                <div class="timeline-container">
+                    <h3>Временная шкала Motion Sync</h3>
+                    <div id="motionSyncTimeline"></div>
+                    <div class="legend">
+                        <span class="legend-item"><span class="color-box game"></span>Игровой цикл</span>
+                        <span class="color-box sensor"></span>Сенсор</span>
+                        <span class="color-box process"></span>Обработка</span>
+                    </div>
+                </div>
+
+                <div class="metrics-panel">
+                    <h3>Метрики производительности</h3>
+                    <div class="metric">
+                        <label>Задержка (Latency):</label>
+                        <span id="msLatency">0.0</span> мс
+                    </div>
+                    <div class="metric">
+                        <label>Джиттер:</label>
+                        <span id="msJitter">0.0</span> мс
+                    </div>
+                    <div class="metric">
+                        <label>Частота опроса:</label>
+                        <span id="msPollRate">1000</span> Гц
+                    </div>
+                    <div class="metric">
+                        <label>Предсказание:</label>
+                        <span id="msPrediction">Активно</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualization-container">
+                <canvas id="motionSyncCanvas"></canvas>
+                <div class="controls">
+                    <label>Частота опроса: <input type="range" id="msPollRateSlider" min="125" max="8000" value="1000" step="125"></label>
+                    <label>Джиттер: <input type="range" id="msJitterSlider" min="0" max="10" value="1" step="0.5"></label>
+                    <label>Предсказание: <input type="checkbox" id="msPredictionToggle" checked></label>
+                    <button id="startMotionSync">Запустить</button>
+                    <button id="stopMotionSync">Стоп</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Comparison Tab -->
+        <section id="comparison" class="tab-content">
+            <div class="info-card">
+                <h2>Сравнение технологий</h2>
+                
+                <table class="comparison-table">
+                    <thead>
+                        <tr>
+                            <th>Параметр</th>
+                            <th>Frame Sync</th>
+                            <th>Motion Sync</th>
+                            <th>Без синхронизации</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Средняя задержка</td>
+                            <td>~4-8 мс</td>
+                            <td>~2-4 мс</td>
+                            <td>~8-15 мс</td>
+                        </tr>
+                        <tr>
+                            <td>Джиттер</td>
+                            <td>Низкий</td>
+                            <td>Очень низкий</td>
+                            <td>Высокий</td>
+                        </tr>
+                        <tr>
+                            <td>Зависимость от FPS</td>
+                            <td>Высокая</td>
+                            <td>Низкая</td>
+                            <td>Нет</td>
+                        </tr>
+                        <tr>
+                            <td>Точность позиционирования</td>
+                            <td>Хорошая</td>
+                            <td>Отличная</td>
+                            <td>Средняя</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="visualization-container">
+                <canvas id="comparisonCanvas"></canvas>
+                <div class="controls">
+                    <button id="startComparison">Запустить сравнение</button>
+                    <button id="stopComparison">Стоп</button>
+                </div>
+            </div>
+
+            <div class="graph-container">
+                <h3>График задержек во времени</h3>
+                <canvas id="latencyGraph"></canvas>
+            </div>
+        </section>
+
+        <!-- Tech Details Tab -->
+        <section id="tech-details" class="tab-content">
+            <div class="info-card">
+                <h2>Технические детали</h2>
+                
+                <div class="tech-grid">
+                    <div class="tech-box">
+                        <h3>📡 Типы подключения</h3>
+                        <ul>
+                            <li><strong>USB (Wired):</strong> 1000-8000 Гц, минимальная задержка</li>
+                            <li><strong>2.4 GHz Wireless:</strong> Технологии Lightspeed, Hyperspeed</li>
+                            <li><strong>Bluetooth:</strong> Энергосбережение, выше задержка</li>
+                        </ul>
+                    </div>
+
+                    <div class="tech-box">
+                        <h3>⚡ Технологии передачи</h3>
+                        <ul>
+                            <li><strong>Logitech LIGHTSPEED:</strong> 1 мс задержка</li>
+                            <li><strong>Razer HyperSpeed:</strong> Приоритет пакетов</li>
+                            <li><strong>SteelSeries Quantum:</strong> Двухдиапазонный</li>
+                        </ul>
+                    </div>
+
+                    <div class="tech-box">
+                        <h3>🎛️ Сенсоры</h3>
+                        <ul>
+                            <li><strong>HERO (Logitech):</strong> До 25600 DPI</li>
+                            <li><strong>Focus+ (Razer):</strong> Интеллектуальное отслеживание</li>
+                            <li><strong>TrueMove (SteelSeries):</strong> 1:1 трекинг</li>
+                        </ul>
+                    </div>
+
+                    <div class="tech-box">
+                        <h3>📊 Типы задержек</h3>
+                        <ul>
+                            <li><strong>Input Lag:</strong> Задержка ввода</li>
+                            <li><strong>Motion Latency:</strong> Задержка движения</li>
+                            <li><strong>Display Latency:</strong> Задержка дисплея</li>
+                            <li><strong>Jitter:</strong> Нестабильность задержки</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="visualization-container">
+                <canvas id="techCanvas"></canvas>
+                <div class="controls">
+                    <label>Тип подключения: 
+                        <select id="connectionType">
+                            <option value="usb">USB Wired</option>
+                            <option value="wireless">2.4 GHz Wireless</option>
+                            <option value="bluetooth">Bluetooth</option>
+                        </select>
+                    </label>
+                    <button id="startTech">Запустить симуляцию</button>
+                    <button id="stopTech">Стоп</button>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>Интерактивная демонстрация технологий синхронизации игровых мышей</p>
+            <p>Создано с использованием HTML5 Canvas и JavaScript</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
